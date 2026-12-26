@@ -1,0 +1,113 @@
+services:
+  atlas:
+    image: agent-infra-atlas:latest
+    container_name: agent-infra-atlas
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BIND_HOST: "0.0.0.0"
+      PORT: "8790"
+      DB_PATH: "/data/atlas.db"
+      DOCKER_PROXY_URL: "http://dockerproxy:2375"
+      NPM_DATA_DIR: "/npm"
+    ports:
+      # LAN-only: bind exclusively to the server LAN address, never 0.0.0.0.
+      - "192.0.2.10:${PORT:-8790}:8790"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 1.0
+    volumes:
+      - atlas-data:/data
+      # Read-only snapshot of the NPM DB produced by npmsnapshot (readable by uid 10001).
+      - atlas-npm-snapshot:/npm:ro
+    networks:
+      - atlas-net
+    depends_on:
+      - dockerproxy
+      - npmsnapshot
+    healthcheck:
+      test: ["CMD", "atlas", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Restricted Docker API proxy (GET-only containers) for discovery.
+  # NOTE: the haproxy entrypoint writes its config into /usr/local/etc/haproxy,
+  # so this sidecar cannot run with a read-only rootfs. It carries no published
+  # ports and only shares the private atlas-net.
+  dockerproxy:
+    image: ghcr.io/tecnativa/docker-socket-proxy:0.3.0
+    container_name: agent-infra-atlas-dockerproxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      - atlas-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Copies the nginx-proxy-manager SQLite DB (+ WAL/SHM) from the root-owned
+  # npmplus dir into a shared volume readable by atlas (uid 10001). Read-only
+  # source mount; never writes to the NPM dir.
+  npmsnapshot:
+    image: debian:bookworm-slim
+    container_name: agent-infra-atlas-npmsnapshot
+    restart: unless-stopped
+    user: "0:0"
+    volumes:
+      - /home/deploy/dockerdata/nginx/nginx/npmplus:/src:ro
+      - atlas-npm-snapshot:/out
+    command:
+      - /bin/sh
+      - -c
+      - "while true; do for f in database.sqlite database.sqlite-wal database.sqlite-shm; do if [ -f /src/$$f ]; then cp -f /src/$$f /out/$$f.tmp 2>/dev/null && chmod 644 /out/$$f.tmp && mv -f /out/$$f.tmp /out/$$f; fi; done; sleep 30; done"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=8m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 32m
+    pids_limit: 32
+    networks:
+      - atlas-net
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  atlas-data:
+    name: agent-infra-atlas-data
+  atlas-npm-snapshot:
+    name: agent-infra-atlas-npm-snapshot
+
+networks:
+  # Own bridge network. Not proxy-net, not shared with any other stack.
+  atlas-net:
+    name: agent-infra-atlas-net
+    driver: bridge
