@@ -50,3 +50,12 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.
 - Docker containers (source `docker`) and nginx-proxy-manager hosts (source `npm`) are discovered automatically; manual entries are `source: manual`.
 - Tool list: `help`, `list_services`, `get_service`, `check_health`, `what_changed`, `resolve_domain`, `register_service`.
 - `auth_note` is informational — never put a secret in it.
+
+## Offboarding (removing the service)
+
+1. **OpenCode:** remove `mcp.servers.atlas` from `~/.config/opencode/opencode.json`; delete the `ATLAS_MCP_TOKEN` line from `~/.config/opencode/agent-infra.env`; restart the OpenCode service.
+2. **NanoClaw:** `ncl groups config remove-mcp-server --id <group-id> --name atlas`; delete `atlas.token` from the group folder; sync `container.json`; restart the group.
+3. **Keyward:** remove the `atlas` backend from `KEYWARD_BACKENDS` and delete `/run/secrets/atlas_token`; restart keyward. Scoped principals that reference `atlas:*` or `atlas:<tool>` are revoked or updated.
+4. **Atlas itself:** the service is being removed, so there is no entry to unregister.
+5. **Host:** `cd /home/deploy/docker/agent-infra-atlas && docker compose down --remove-orphans` (removes `agent-infra-atlas-dockerproxy` and `agent-infra-atlas-npmsnapshot` too); delete the deploy dir; `docker volume rm agent-infra-atlas-data agent-infra-atlas-npm-snapshot`; `docker rmi agent-infra-atlas:latest`.
+6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-atlas` entry from the environment snapshot.
