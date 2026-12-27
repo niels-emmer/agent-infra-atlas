@@ -53,7 +53,8 @@ Fails closed without `MCP_TOKEN` / `MCP_TOKEN_FILE` (≥ 16 chars).
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `MCP_TOKEN` / `MCP_TOKEN_FILE` | — (required) | Bearer token; `MCP_TOKEN_FILE` wins; fail-closed. |
-| `PORT` | `8790` | Container listen port; compose maps `${PORT:-8790}` on the LAN IP. |
+| `LAN_IP` | `192.0.2.10` | Host LAN address the compose port binding publishes on; override in `.env`. |
+| `PORT` | `8790` | Container listen port; compose maps `${PORT:-8790}` on `LAN_IP`. |
 | `BIND_HOST` | `0.0.0.0` | Keep `0.0.0.0` in the container; LAN-only is enforced by compose `ports:`. |
 | `PUBLIC_BASE_URL` | `http://192.0.2.10:8790` | Advertised in `/openapi.json`. |
 | `DB_PATH` | `/data/atlas.db` | SQLite path (volume `agent-infra-atlas-data`). |
