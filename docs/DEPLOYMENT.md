@@ -4,6 +4,8 @@ Target: `server` (`ssh server`, 192.0.2.10, user `deploy`, amd64).
 Compose dir: `/home/deploy/docker/agent-infra-atlas/`.
 URL: `http://192.0.2.10:8790` — LAN only, never behind nginx-proxy-manager.
 
+Placeholders: `server` = host alias, `deploy` = deploy user, `192.0.2.10` = host LAN IP.
+
 ## Build
 
 Verified **2026-12-26**: the host reaches `docker.io`, `crates.io` and GitHub, so the image is built natively on the host:

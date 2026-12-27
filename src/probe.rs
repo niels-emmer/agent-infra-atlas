@@ -1,8 +1,8 @@
 //! HTTP health probe for registered services (plain HTTP, short timeout).
 //!
 //! Security: the destination is resolved first, then **every** resolved IP is checked
-//! against [`ProbePolicy`] (an allowlist of IPv4 CIDRs, default the home LAN
-//! `192.0.2.0/24`). The connection is pinned to the vetted `SocketAddr` — no second
+//! against [`ProbePolicy`] (an allowlist of IPv4 CIDRs, default RFC1918
+//! `192.168.0.0/16`). The connection is pinned to the vetted `SocketAddr` — no second
 //! DNS resolution. Link-local/metadata, unspecified, broadcast and multicast addresses are
 //! always refused; IPv4-mapped IPv6 is unwrapped to IPv4 before checking; bare IPv6 is
 //! refused (the allowlist is IPv4-only).
@@ -11,8 +11,8 @@ use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream, ToSocketAddrs};
 use std::time::{Duration, Instant};
 
-/// Default allowlist: the home LAN.
-pub const DEFAULT_ALLOWED_PROBE_CIDRS: &str = "192.0.2.0/24";
+/// Default allowlist: the private RFC1918 192.168.0.0/16 range.
+pub const DEFAULT_ALLOWED_PROBE_CIDRS: &str = "192.168.0.0/16";
 
 #[derive(Debug, Clone, Copy)]
 struct CidrV4 {
@@ -33,7 +33,7 @@ impl Default for ProbePolicy {
 }
 
 impl ProbePolicy {
-    /// Parse a comma-separated list of IPv4 CIDRs (e.g. `192.0.2.0/24,10.0.0.0/8`).
+    /// Parse a comma-separated list of IPv4 CIDRs (e.g. `192.168.1.0/24,10.0.0.0/8`).
     pub fn parse(raw: &str) -> Result<Self, String> {
         let mut allowed_v4 = Vec::new();
         for part in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
@@ -210,9 +210,9 @@ mod tests {
     #[test]
     fn policy_allows_only_allowed_cidrs_and_never_metadata() {
         let p = ProbePolicy::default();
-        assert!(p.allows("192.0.2.10".parse().unwrap()));
+        assert!(p.allows("192.168.1.252".parse().unwrap()));
         assert!(!p.allows("127.0.0.1".parse().unwrap()));
-        assert!(!p.allows("192.168.102.1".parse().unwrap()));
+        assert!(!p.allows("172.16.0.1".parse().unwrap()));
         assert!(!p.allows("169.254.169.254".parse().unwrap()));
         assert!(!p.allows("10.0.0.1".parse().unwrap()));
         // Even if the allowlist contains 169.254/16, link-local stays denied.
@@ -221,7 +221,7 @@ mod tests {
         assert!(!wide.allows("255.255.255.255".parse().unwrap()));
         // IPv4-mapped IPv6 is unwrapped and checked as IPv4.
         assert!(!wide.allows("::ffff:169.254.169.254".parse().unwrap()));
-        assert!(wide.allows("::ffff:192.0.2.10".parse().unwrap()));
+        assert!(wide.allows("::ffff:192.168.1.252".parse().unwrap()));
         assert!(!wide.allows("::1".parse().unwrap()));
     }
 

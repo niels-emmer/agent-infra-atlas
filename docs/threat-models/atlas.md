@@ -23,7 +23,7 @@ Scope: a LAN-only, bearer-token-protected service catalogue. Reads Docker metada
 | Repudiation | Who changed what | `changes` log records registrations, discovery diffs, health transitions; no per-agent identity (single token) — AR-1. |
 | Information disclosure | Catalogue leaks internal topology | Acceptable: catalogue is the point; token-gated. `auth_note` must never hold secrets. |
 | DoS | Flood of registrations / slow probes | 1 MiB body cap; 3 s probe timeout; probes selected only for entries with `health_url`; container mem/pids/cpu limits. No rate limit — AR-2. |
-| SSRF | `health_url` / `check_health(url)` pointing at metadata or arbitrary hosts | `http://` only; resolve first, then every resolved IP must be inside `ALLOWED_PROBE_CIDRS` (default `192.0.2.0/24`); link-local/metadata/broadcast/unspecified always denied; bare IPv6 denied; IPv4-mapped IPv6 unwrapped to IPv4 and checked; connect pinned to the vetted SocketAddr (no second DNS resolution). |
+| SSRF | `health_url` / `check_health(url)` pointing at metadata or arbitrary hosts | `http://` only; resolve first, then every resolved IP must be inside `ALLOWED_PROBE_CIDRS` (default `192.168.0.0/16`); link-local/metadata/broadcast/unspecified always denied; bare IPv6 denied; IPv4-mapped IPv6 unwrapped to IPv4 and checked; connect pinned to the vetted SocketAddr (no second DNS resolution). |
 | Elevation | Container escape via docker socket | Socket only in `dockerproxy` (POST=0, socket `:ro`, own container/network); atlas non-root read-only cap_drop ALL. |
 
 ## Accepted risks

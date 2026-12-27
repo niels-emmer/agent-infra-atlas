@@ -1,12 +1,14 @@
 # atlas
 
-LAN service catalogue + health oracle for AI agents. Answers **what exists on the home LAN, where it is, how to call it, and whether it is up** — for OpenCode sessions and the NanoClaw agent team, without reading a 168 KB JSON file or probing ports by hand.
+LAN service catalogue + health oracle for AI agents. Answers **what exists on your LAN, where it is, how to call it, and whether it is up** — for OpenCode sessions and the NanoClaw agent team, without reading a 168 KB JSON file or probing ports by hand.
 
 It discovers running Docker containers (through a GET-only socket proxy), nginx-proxy-manager hosts (from a read-only DB snapshot), and manual registrations (MCP servers, integrations, external services); health-probes entries with a `health_url`; and keeps a change log.
 
 One small Rust service. MCP over Streamable HTTP (`POST /mcp`) + HTTP API. LAN-only, bearer-token protected, no UI.
 
 Part of the [agent-infra](https://github.com/niels-emmer/agent-infra) suite.
+
+Examples use `192.0.2.10` as a placeholder for your server's LAN address.
 
 ## Tools (MCP)
 
@@ -59,7 +61,7 @@ Fails closed without `MCP_TOKEN` / `MCP_TOKEN_FILE` (≥ 16 chars).
 | `NPM_DATA_DIR` | `/npm` | Read-only nginx-proxy-manager data dir; empty disables NPM discovery. |
 | `LAN_HOST` | `192.0.2.10` | Host used in URLs built for discovered containers. |
 | `SCAN_INTERVAL_SECONDS` / `HEALTH_INTERVAL_SECONDS` | `60` / `60` | Background task intervals (min 5). |
-| `ALLOWED_PROBE_CIDRS` | `192.0.2.0/24` | Probe destination allowlist (IPv4 CIDRs). Resolved IPs must match; link-local/metadata always denied; bare IPv6 denied; IPv4-mapped IPv6 unwrapped. |
+| `ALLOWED_PROBE_CIDRS` | `192.168.0.0/16` | Probe destination allowlist (IPv4 CIDRs; RFC1918 default — narrow it to your LAN). Resolved IPs must match; link-local/metadata always denied; bare IPv6 denied; IPv4-mapped IPv6 unwrapped. |
 
 ## Install into your agent
 

@@ -32,7 +32,7 @@ Local run with discovery disabled: `DOCKER_PROXY_URL= NPM_DATA_DIR= cargo run --
 - **Bearer on everything except `GET /healthz`** (including `/openapi.json`, `/`, `/mcp`, `/v1/*`). `MCP_TOKEN_FILE` wins; fail-closed; constant-time compare.
 - **Manual entries win over discovery** (`upsert_discovered` never overwrites a `source='manual'` entry). Discovered entries: `source=docker|npm`. Kind: `service|mcp|integration|container|web`.
 - **Discovery is read-only**: docker only via the GET-only `dockerproxy` sidecar (`POST=0`, socket mounted only into the proxy, never into atlas); NPM DB only via a read-only bind mount copied to a temp dir per scan. Never write NPM's DB; never mount the docker socket into atlas.
-- **Probes**: `http://` only; resolve first then every resolved IP must match `ALLOWED_PROBE_CIDRS` (default `192.0.2.0/24`); link-local/metadata/broadcast/unspecified always denied; bare IPv6 denied; IPv4-mapped IPv6 unwrapped; connect is pinned to the vetted SocketAddr; 3 s timeout; `ok = 2xx/3xx`. `record_health` emits `health_up`/`health_down` only on transitions.
+- **Probes**: `http://` only; resolve first then every resolved IP must match `ALLOWED_PROBE_CIDRS` (default `192.168.0.0/16`); link-local/metadata/broadcast/unspecified always denied; bare IPv6 denied; IPv4-mapped IPv6 unwrapped; connect is pinned to the vetted SocketAddr; 3 s timeout; `ok = 2xx/3xx`. `record_health` emits `health_up`/`health_down` only on transitions.
 - **Persistence**: named volume `/data` (SQLite WAL). Changes are derived from discovery diffs + health transitions + registrations.
 - `GET /healthz` → `{"status":"ok","version":"<v>","uptime_s":N}`.
 - Never log tokens/Authorization/bodies. `auth_note` is informational only — never secrets.

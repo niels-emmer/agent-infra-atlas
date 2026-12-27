@@ -101,7 +101,7 @@ pub fn parse_docker_containers(body: &Value, lan_host: &str) -> Vec<DiscoveredSe
                     continue;
                 };
                 let ip = p.get("IP").and_then(Value::as_str).unwrap_or("");
-                if ip == "0.0.0.0" || ip == "::" || ip == "192.0.2.10" || ip == lan_host {
+                if ip == "0.0.0.0" || ip == "::" || ip == lan_host {
                     public_port = Some(pub_port);
                     break;
                 }

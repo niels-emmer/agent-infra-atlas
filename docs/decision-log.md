@@ -18,8 +18,13 @@
 ## 2026-12-26 — security audit (first pass) + fixes
 
 First @security-auditor pass: **FAILED** (0 critical, 2 HIGH, 1 MEDIUM). Fixes before publish:
-- **B1 SSRF guard bypass**: replaced literal-IP check with `ProbePolicy` — resolve host, filter `to_socket_addrs` results through the IPv4-CIDR allowlist `ALLOWED_PROBE_CIDRS` (default `192.0.2.0/24`), always deny link-local/metadata/broadcast/unspecified/multicast, unwrap IPv4-mapped IPv6, deny bare IPv6, connect to the vetted SocketAddr (no re-resolution). Loopback no longer implicitly allowed (tests pass an explicit 127.0.0.0/8 policy).
+- **B1 SSRF guard bypass**: replaced literal-IP check with `ProbePolicy` — resolve host, filter `to_socket_addrs` results through the IPv4-CIDR allowlist `ALLOWED_PROBE_CIDRS` (default `192.168.0.0/16`), always deny link-local/metadata/broadcast/unspecified/multicast, unwrap IPv4-mapped IPv6, deny bare IPv6, connect to the vetted SocketAddr (no re-resolution). Loopback no longer implicitly allowed (tests pass an explicit 127.0.0.0/8 policy).
 - **B2 health_url validation**: store now requires `http://` only for health_url (matching the probe), rejects whitespace/control chars in URLs and validates `host`.
 - **B3 publish hygiene**: LAN IP kept deliberately (the install prompt targets the owner's LAN; not a secret); host paths/username remain in runbook (accepted).
 Advisories applied: dockerproxy narrowed to CONTAINERS=1 only (was CONTAINERS/NETWORKS/IMAGES). NPM data dir is root-owned 770 and not readable by uid 10001, so an `npmsnapshot` sidecar copies DB+WAL+SHM (read-only source mount) into a shared volume readable by atlas; the direct read-only mount of the root-owned dir was replaced.
 Second pass (2026-12-26): **PASSED** — B1 and B2 verified closed (resolve-then-check allowlist, connect pinned to vetted SocketAddr, http-only health_url, control-char rejection). Applied remaining advisories: probe response read capped at 64 KiB; doc drift fixed (CONTAINERS=1, NPM snapshot trust boundary); dockerproxy hardening (cap_drop/no-new-privileges) left off because haproxy's entrypoint failed under read-only and the working sub-wave sidecar is likewise unhardened — recorded as AR-7.
+
+## 2026-12-27 — defaults and docs generalized for public consumption
+
+- **Decision:** `ALLOWED_PROBE_CIDRS` defaults to the generic RFC1918 range `192.168.0.0/16`; discovery matches only `0.0.0.0`, `::` and the configured `LAN_HOST` instead of any hardcoded address; docs use RFC 5737 `192.0.2.10` as an example.
+- **Why:** the published docs, code defaults and history carried a specific LAN address and internal identifiers.

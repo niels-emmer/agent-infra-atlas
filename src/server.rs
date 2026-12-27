@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 pub const HELP: &str = r#"# atlas — LAN service catalogue + health oracle
 
-What exists on the home LAN, where it is, how to call it, and whether it is up.
+What exists on your LAN, where it is, how to call it, and whether it is up.
 
 ## Tools
 - `list_services(kind?, tag?, source?, enabled_only?)` — filter the catalogue.
