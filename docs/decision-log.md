@@ -28,3 +28,9 @@ Second pass (2026-12-26): **PASSED** — B1 and B2 verified closed (resolve-then
 
 - **Decision:** `ALLOWED_PROBE_CIDRS` defaults to the generic RFC1918 range `192.168.0.0/16`; discovery matches only `0.0.0.0`, `::` and the configured `LAN_HOST` instead of any hardcoded address; docs use RFC 5737 `192.0.2.10` as an example.
 - **Why:** the published docs, code defaults and history carried a specific LAN address and internal identifiers.
+
+## 2026-12-28 — agent usage contract (three layers)
+
+- **Decision:** the "when to use atlas" contract lives in three layers: (1) MCP server `instructions` + tool descriptions + `help` — universal, travels with the connection to any MCP client; (2) `AGENT-USAGE.md` (delimited `agent-infra:atlas:start`/`end` block) + the `INSTALL.md` prompt — install-time always-on instructions for hosts that load global instruction files; (3) no cross-service coupling — each service ships its own contract, the suite-level combined doc lives in `agent-infra`.
+- **Why:** layer 1 reaches every client without setup; layer 2 makes the rules always-on for agents that only read their global instructions; keeping services decoupled means a service can be installed or removed alone.
+- **Invariant:** the three layers keep the same when-to-use triggers; change them together.

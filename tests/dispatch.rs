@@ -48,6 +48,35 @@ fn tool_defs_cover_the_public_surface() {
     assert_eq!(names, expected);
 }
 
+#[test]
+fn usage_contract_triggers_are_advertised() {
+    use rmcp::ServerHandler;
+
+    let instructions = server().0.get_info().instructions.unwrap_or_default();
+    assert!(instructions.contains("source of truth"), "{instructions}");
+    assert!(instructions.contains("BEFORE"), "{instructions}");
+    assert!(instructions.contains("help"), "{instructions}");
+
+    let defs = AtlasServer::tool_defs();
+    let desc = |name: &str| -> String {
+        defs.iter()
+            .find(|t| t.name == name)
+            .and_then(|t| t.description.as_deref())
+            .unwrap_or("")
+            .to_string()
+    };
+    assert!(desc("list_services").contains("Use first"));
+    assert!(desc("get_service").contains("Use to look up"));
+    assert!(desc("check_health").contains("BEFORE"));
+    assert!(desc("what_changed").contains("before acting"));
+    assert!(desc("resolve_domain").contains("BEFORE"));
+    assert!(desc("register_service").contains("AFTER"));
+    assert!(desc("register_service").contains("never put secrets"));
+
+    assert!(atlas::server::HELP.contains("## When to use"));
+    assert!(atlas::server::HELP.contains("BEFORE"));
+}
+
 #[tokio::test]
 async fn register_list_get_health_and_changes() {
     let (server, _dir) = server();

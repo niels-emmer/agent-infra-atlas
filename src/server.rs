@@ -14,6 +14,11 @@ pub const HELP: &str = r#"# atlas — LAN service catalogue + health oracle
 
 What exists on your LAN, where it is, how to call it, and whether it is up.
 
+## When to use
+- BEFORE guessing, probing, or asking for a LAN host, service, URL, port, domain or health: query atlas first (`list_services` / `get_service` / `resolve_domain`).
+- Before deploys or incident work: `check_health` the target and read `what_changed`.
+- After adding or changing a LAN service: `register_service` with `health_url` (plain `http://…`); never put secrets in `auth_note`.
+
 ## Tools
 - `list_services(kind?, tag?, source?, enabled_only?)` — filter the catalogue.
   Kinds: `service`, `mcp`, `integration`, `container`, `web`; sources: `manual`, `docker`, `npm`.
@@ -54,7 +59,7 @@ impl AtlasServer {
             ),
             tool(
                 "list_services",
-                "List the service catalogue with optional filters. Kinds: service, mcp, integration, container, web; sources: manual, docker, npm.",
+                "Use first to find what exists on the LAN (filter kind/tag/source/enabled_only). Kinds: service, mcp, integration, container, web; sources: manual, docker, npm.",
                 schema(
                     json!({
                         "kind": {"type": "string", "enum": ["service", "mcp", "integration", "container", "web"]},
@@ -67,17 +72,17 @@ impl AtlasServer {
             ),
             tool(
                 "get_service",
-                "Get one service by name or numeric id, including its latest health check.",
+                "Use to look up a service's URL/host/port/health before calling or referencing it. Get one service by name or numeric id, including its latest health check.",
                 schema(json!({"service": {"type": "string"}}), &["service"]),
             ),
             tool(
                 "check_health",
-                "Probe an HTTP health URL now (3 s). With `service`, uses its health_url and records the result (emits a change if up/down flips).",
+                "Use BEFORE deploys or incident work, or when you need to know if a service is up right now (3 s HTTP GET; with service records the result). Probe an HTTP health URL now (3 s). With `service`, uses its health_url and records the result (emits a change if up/down flips).",
                 schema(json!({"service": {"type": "string"}, "url": {"type": "string"}}), &[]),
             ),
             tool(
                 "what_changed",
-                "Recent change log entries (newest first): service added/updated/removed, health up/down, npm host added/removed. `since` is epoch seconds.",
+                "Use to see recent catalogue and health changes before acting. Recent change log entries (newest first): service added/updated/removed, health up/down, npm host added/removed. `since` is epoch seconds.",
                 schema(
                     json!({
                         "since": {"type": "integer", "description": "Epoch seconds (optional)"},
@@ -88,12 +93,12 @@ impl AtlasServer {
             ),
             tool(
                 "resolve_domain",
-                "Resolve a domain through the nginx-proxy-manager mirror: forward host/port and enabled flag.",
+                "Use BEFORE assuming where a domain points (nginx-proxy-manager forward hosts). Resolve a domain through the nginx-proxy-manager mirror: forward host/port and enabled flag.",
                 schema(json!({"domain": {"type": "string"}}), &["domain"]),
             ),
             tool(
                 "register_service",
-                "Register or update a manual service entry (manual entries win over discovery with the same name).",
+                "Use AFTER adding, changing or removing a LAN service so the catalogue stays the source of truth. Set health_url (plain http://…); auth_note is informational — never put secrets in it. Register or update a manual service entry (manual entries win over discovery with the same name).",
                 schema(
                     json!({
                         "name": {"type": "string", "description": "1-100 chars, letters/digits/_.-"},
@@ -233,7 +238,7 @@ impl ServerHandler for AtlasServer {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("atlas", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "LAN service catalogue + health oracle. Call `help` first. Use list_services/get_service/check_health/what_changed/resolve_domain/register_service.",
+                "LAN service catalogue + health oracle — the source of truth for what exists on the LAN, where it is, and whether it is up. Call `help` first. Use BEFORE guessing or asking about a LAN host, port, URL, domain or health: list_services, get_service, check_health, what_changed, resolve_domain, register_service.",
             )
     }
 

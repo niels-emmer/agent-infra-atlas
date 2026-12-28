@@ -12,6 +12,8 @@ Examples use `192.0.2.10` as a placeholder for your server's LAN address.
 
 ## Tools (MCP)
 
+When to reach for atlas — and the rules for registering services — is in [AGENT-USAGE.md](AGENT-USAGE.md) (mirrored in the MCP `instructions`, tool descriptions and `help`).
+
 | Tool | What it does |
 | --- | --- |
 | `help` | Onboarding and usage guide. |
@@ -92,7 +94,7 @@ atlas import <services.json>     # JSON array of register_service payloads
 
 ## Testing
 
-`cargo test` — 15 tests: store (7), discovery parsing incl. NPM SQLite fixture (3), MCP dispatch (3), probe/URL policy (2). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed unmaintained warning: `chrono`, transitive via `rmcp`).
+`cargo test` — 17 tests: store (7), discovery parsing incl. NPM SQLite fixture (3), MCP dispatch (4), probe/URL policy (3). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed unmaintained warning: `chrono`, transitive via `rmcp`).
 
 ## Deploy
 

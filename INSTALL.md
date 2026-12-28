@@ -10,12 +10,21 @@ Install the agent-infra atlas MCP server for me.
 Read these first:
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/INSTALL.md
 - https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/API.md
+- https://raw.githubusercontent.com/niels-emmer/agent-infra-atlas/main/AGENT-USAGE.md
 
 Server: http://192.0.2.10:8790/mcp  (MCP Streamable HTTP)
 Auth:   Authorization: Bearer $ATLAS_MCP_TOKEN   (token in ~/.config/opencode/agent-infra.env)
 
 Add it to my OpenCode MCP config as mcp.servers.atlas (type remote), then verify
 with initialize + tools/list and call the `help` tool. Tell me what it can do.
+
+Then make the usage rules always-on: copy the block from AGENT-USAGE.md into my
+agent's global instructions. For OpenCode, write it to
+`~/.config/opencode/instructions/agent-infra-atlas.md` and add that path to the
+`instructions` array in `~/.config/opencode/opencode.json`. For other hosts, append
+the delimited block to my global `AGENTS.md` (or `CLAUDE.md` for Claude Code),
+replacing any existing block between the `agent-infra:atlas:start`/`agent-infra:atlas:end`
+markers. Confirm the instruction file is loaded and call `help`.
 ```
 
 ## Manual steps
@@ -43,6 +52,9 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.
    Then `initialize` + `tools/list` with the bearer token lists 7 tools.
 
 5. Ask your agent to call `help`, then `list_services`, `what_changed`, and `resolve_domain`.
+6. Install the usage rules so the agent reaches for atlas without being asked:
+   - **OpenCode:** write the block from `AGENT-USAGE.md` to `~/.config/opencode/instructions/agent-infra-atlas.md` and add that path to the `instructions` array in `~/.config/opencode/opencode.json`.
+   - **Other hosts:** append the delimited block (`agent-infra:atlas:start` … `agent-infra:atlas:end`) to your global `AGENTS.md` (or `CLAUDE.md` for Claude Code), replacing any existing block between the markers.
 
 ## Notes for agents
 
@@ -50,6 +62,7 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.
 - Docker containers (source `docker`) and nginx-proxy-manager hosts (source `npm`) are discovered automatically; manual entries are `source: manual`.
 - Tool list: `help`, `list_services`, `get_service`, `check_health`, `what_changed`, `resolve_domain`, `register_service`.
 - `auth_note` is informational — never put a secret in it.
+- Usage contract: `AGENT-USAGE.md` (mirrored in MCP `instructions` and tool descriptions).
 
 ## Offboarding (removing the service)
 
@@ -58,4 +71,5 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.
 3. **Keyward:** remove the `atlas` backend from `KEYWARD_BACKENDS` and delete `/run/secrets/atlas_token`; restart keyward. Scoped principals that reference `atlas:*` or `atlas:<tool>` are revoked or updated.
 4. **Atlas itself:** the service is being removed, so there is no entry to unregister.
 5. **Host:** `cd /home/deploy/docker/agent-infra-atlas && docker compose down --remove-orphans` (removes `agent-infra-atlas-dockerproxy` and `agent-infra-atlas-npmsnapshot` too); delete the deploy dir; `docker volume rm agent-infra-atlas-data agent-infra-atlas-npm-snapshot`; `docker rmi agent-infra-atlas:latest`.
-6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-atlas` entry from the environment snapshot.
+6. **Usage rules:** delete `~/.config/opencode/instructions/agent-infra-atlas.md` and its path from the `instructions` array in `~/.config/opencode/opencode.json`, or delete the `agent-infra:atlas:start`…`agent-infra:atlas:end` block from your global `AGENTS.md`/`CLAUDE.md`.
+7. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-atlas` entry from the environment snapshot.

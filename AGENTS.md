@@ -21,7 +21,8 @@ Local run with discovery disabled: `DOCKER_PROXY_URL= NPM_DATA_DIR= cargo run --
 - `src/store.rs` — SQLite catalogue: `services`, `proxy_hosts`, `health`, `changes`; validation, register/list/get/unregister, `upsert_discovered`, `replace_proxy_hosts`, `resolve_domain`, `record_health`, `changes`.
 - `src/discovery.rs` — read-only discovery: docker `/containers/json?all=1` via socket proxy (`parse_docker_containers`), NPM SQLite snapshot (`read_npm_rows`, copies DB+WAL+SHM to a temp dir), `parse_npm_services`, `scan()` orchestration.
 - `src/probe.rs` — HTTP health probe (3 s timeout, `http://` only, blocks link-local/metadata/degenerate IPs); `validate_url`.
-- `src/server.rs` — `AtlasServer` (rmcp `ServerHandler`), `tool_defs()`, `HELP`, async dispatch.
+- `src/server.rs` — `AtlasServer` (rmcp `ServerHandler`), `tool_defs()`, `HELP`, `with_instructions`, async dispatch.
+- `AGENT-USAGE.md` — the agent usage contract (when to call atlas, tool sequence, rules, fallback), wrapped in `agent-infra:atlas:start`/`end` markers for install-time always-on instructions.
 - `src/app.rs` — axum router: `/healthz` (open), `/openapi.json`, `/`, `/mcp`, `/v1/services`, `/v1/services/{id}`, `/v1/changes`, `/v1/health`, `/v1/domains/{domain}`; security headers; 1 MiB body cap.
 - `src/config.rs` — env config (see table in README).
 - `src/main.rs` — CLI `serve|healthcheck|version|list|get|changes|resolve|import`; background scan + health tasks (spawn_blocking loops).
@@ -38,6 +39,7 @@ Local run with discovery disabled: `DOCKER_PROXY_URL= NPM_DATA_DIR= cargo run --
 - Never log tokens/Authorization/bodies. `auth_note` is informational only — never secrets.
 - Scan/health intervals ≥ 5 s; blocking network calls run inside `spawn_blocking`.
 - Start scripts/README/API.md must stay true; update them in the same change that alters a tool, arg or endpoint.
+- **Usage contract stays in sync:** the MCP `instructions`, tool descriptions, `HELP` and `AGENT-USAGE.md` carry the same when-to-use triggers; change them together.
 
 ## Deploy (summary — full runbook in `docs/DEPLOYMENT.md`)
 
@@ -45,6 +47,6 @@ Server (`ssh server`, 192.0.2.10, user `deploy`) — verified 2026-12-26 it reac
 
 ## Pointers
 
-- API contract: `API.md` · Install prompt: `INSTALL.md` · Decisions: `docs/decision-log.md`
+- API contract: `API.md` · Install prompt: `INSTALL.md` · Agent usage: `AGENT-USAGE.md` · Decisions: `docs/decision-log.md`
 - Threat model: `docs/threat-models/atlas.md`
 - Suite conventions: https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md

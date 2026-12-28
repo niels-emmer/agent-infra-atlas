@@ -50,6 +50,8 @@ curl -fsS "$BASE/mcp" -H "Authorization: Bearer $TOKEN" -H "$ACCEPT" -H 'Content
 
 ## Tools
 
+When to use each tool: [AGENT-USAGE.md](AGENT-USAGE.md).
+
 ### `help`
 No args → `{"help":"..."}`.
 
